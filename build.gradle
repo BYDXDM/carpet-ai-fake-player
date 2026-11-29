@@ -42,7 +42,21 @@ dependencies {
     implementation "com.google.code.gson:gson:${project.gson_version}"
     include "com.squareup.okhttp3:okhttp:${project.okhttp_version}"
 
-    // ---- 单元测试依赖（见下一个提交"测试"）----
+    // ---- 单元测试（纯逻辑，Minecraft 服务端/ClientWorld/网络一律 mock 或用 MockWebServer）----
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.10.2"
+    testImplementation "org.mockito:mockito-core:5.14.2"
+    // 与运行时 OkHttp 同版本，用于在 HTTP 层 mock LLM API（LLMClientTest）
+    testImplementation "com.squareup.okhttp3:mockwebserver:${project.okhttp_version}"
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    testLogging {
+        events "failed", "skipped"
+        showStackTraces = true
+        exceptionFormat = "full"
+    }
 }
 
 processResources {

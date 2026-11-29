@@ -174,6 +174,19 @@
 - 其依赖的 `D:\ai\jdk-21.0.2` 与 `D:\ai\gradle-extract\gradle-8.10`（JDK 21 / Gradle 8.10）现不存在（位于 `D:\ai` 层级，不在 2026-11-07 工作区大扫除范围内，系更早的清理移除）；
 - 修复方式：把 `build.bat` 的 cd 路径改为当前目录并重装 JDK 21 + Gradle 8.10+，然后 `gradle build --no-daemon`，产物在 `build/libs/`。
 
+### 🧪 单元测试
+
+测试位于 `src/test/java`（JUnit 5 + Mockito + OkHttp MockWebServer），只测纯逻辑：LLM 请求组装/响应解析、动作 JSON 解析与参数校验、配置存取、任务队列调度。Minecraft 服务端/世界/网络全部 mock，不需要启动游戏实例。
+
+```bash
+# 需要 JDK 21（首次运行 Gradle 会联网下载 Minecraft/Mappings 等依赖）
+gradle test
+# 依赖已缓存后可离线跑
+gradlew.bat test --offline
+```
+
+测试会通过 `ModConfig.resetForTest(...)` 把配置文件隔离到 JUnit 临时目录，不会在项目里生成 `config/carpet-ai-fake-player.json`。
+
 ---
 
 ## 🧩 架构

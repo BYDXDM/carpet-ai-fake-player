@@ -3,6 +3,12 @@
 build/
 !gradle/wrapper/gradle-wrapper.jar
 
+# 本地测试工具链（JDK 21，仅开发机使用）
+.jdk/
+
+# Fabric loader 运行日志（loom test 环境在 CWD 生成）
+logs/
+
 # IDE
 .idea/
 *.iml
