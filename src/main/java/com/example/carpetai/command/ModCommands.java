@@ -28,8 +28,11 @@ public class ModCommands {
         EVENT.register((dispatcher, registryAccess, environment) -> {
             // 安全基线：/ai 全命令树（含 /ai set key 等配置命令）要求 OP 权限等级 2，
             // 无权限玩家不可见也不可执行；服务器控制台拥有最高等级不受影响。
+            // 注意：1.21.11 yarn 移除了 ServerCommandSource.hasPermissionLevel(int)，
+            // 原写法 src -> src.hasPermissionLevel(2) 无法编译（该提交从未成功构建过）；
+            // 改用原版同款 API：requirePermissionLevel(GAMEMASTERS_CHECK)（等级 2 = GAMEMASTERS）。
             var aiRoot = CommandManager.literal("ai")
-                .requires(src -> src.hasPermissionLevel(2));
+                .requires(CommandManager.requirePermissionLevel(CommandManager.GAMEMASTERS_CHECK));
 
             // /ai <假人> <内容>  — 主交互命令
             aiRoot.then(CommandManager.argument("playerName", StringArgumentType.word())

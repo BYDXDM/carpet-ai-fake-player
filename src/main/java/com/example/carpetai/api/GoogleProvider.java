@@ -87,11 +87,17 @@ public class GoogleProvider implements LLMProvider {
             throw new IllegalStateException("Gemini returned no content (finishReason="
                 + candidate.get("finishReason") + ")");
         }
-        return candidate
-                .getAsJsonObject("content")
-                .getAsJsonArray("parts")
-                .get(0).getAsJsonObject()
-                .get("text").getAsString();
+        // 与 OpenAI/Anthropic 同款防御：parts 可能为空，或全部是无 text 字段的块
+        // （函数调用/思考块）。修复前直接取 parts[0].text，会抛 IndexOOB/NPE。
+        var parts = candidate.getAsJsonObject("content").getAsJsonArray("parts");
+        for (var part : parts) {
+            JsonObject obj = part.getAsJsonObject();
+            if (obj.has("text") && !obj.get("text").isJsonNull()) {
+                return obj.get("text").getAsString();
+            }
+        }
+        throw new IllegalStateException("Gemini returned no text part (finishReason="
+            + candidate.get("finishReason") + ")");
     }
 
     @Override

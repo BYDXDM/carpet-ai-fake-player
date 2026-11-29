@@ -13,6 +13,7 @@
   },
   "license": "MIT",
   "environment": "*",
+  "accessWidener": "carpet-ai-fake-player.accesswidener",
   "entrypoints": {
     "main": [
       "com.example.carpetai.CarpetAIFakePlayer"

@@ -15,8 +15,14 @@ import java.nio.file.StandardCopyOption;
  */
 public class ModConfig {
 
-    private static final Path CONFIG_PATH = Path.of("config/carpet-ai-fake-player.json");
+    private static Path CONFIG_PATH = Path.of("config/carpet-ai-fake-player.json");
     private static ModConfig INSTANCE;
+
+    /** 仅供单元测试注入隔离的配置路径并重置单例缓存（需跨包访问，故为 public）；生产代码不调用。 */
+    public static void resetForTest(Path path) {
+        CONFIG_PATH = path;
+        INSTANCE = null;
+    }
 
     // ---- LLM 配置 ----
     public String llmProvider = "openai";       // openai, anthropic, google, groq, ollama, custom

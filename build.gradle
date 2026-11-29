@@ -10,6 +10,12 @@ base {
     archivesName = project.archives_base_name
 }
 
+loom {
+    // 见 src/main/resources/*.accesswidener：修复 yarn 重映射后 headless 测试
+    // 引导注册表时的跨包 IllegalAccessError（tiny-remapper#49）
+    accessWidenerPath = file("src/main/resources/carpet-ai-fake-player.accesswidener")
+}
+
 repositories {
     mavenCentral()
     maven { url "https://maven.fabricmc.net/" }
@@ -35,6 +41,8 @@ dependencies {
     implementation "com.squareup.okhttp3:okhttp:${project.okhttp_version}"
     implementation "com.google.code.gson:gson:${project.gson_version}"
     include "com.squareup.okhttp3:okhttp:${project.okhttp_version}"
+
+    // ---- 单元测试依赖（见下一个提交"测试"）----
 }
 
 processResources {

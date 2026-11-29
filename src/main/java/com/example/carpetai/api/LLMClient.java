@@ -109,7 +109,17 @@ public class LLMClient {
                 throw new IOException("LLM API returned " + response.code() + ": " + errBody);
             }
             String respStr = response.body().string();
-            JsonObject respJson = JsonParser.parseString(respStr).getAsJsonObject();
+            JsonObject respJson;
+            try {
+                respJson = JsonParser.parseString(respStr).getAsJsonObject();
+            } catch (Exception e) {
+                // 非 JSON / 非对象响应：统一转成带上下文的 IOException，避免裸 Gson
+                // 异常直接外泄到命令层（错误体截断到 200 字符，防止 HTML 错误页刷屏）
+                String head = respStr.length() > 200
+                    ? respStr.substring(0, 200).replace('\n', ' ') + "..."
+                    : respStr;
+                throw new IOException("LLM API returned invalid JSON (first chars: " + head + ")", e);
+            }
             return provider.extractContent(respJson);
         }
     }

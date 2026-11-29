@@ -104,9 +104,12 @@ public class TaskQueue {
         // 否则任务可能在计数递增前完成递减，或被拒绝后假人永远 busy。
         // 全局并发上限采用"先占位后比较、超限回滚"（incrementAndGet 原子），
         // 消除两个假人并发提交时同时通过 get() 检查、短暂超限的竞态窗口。
+        // 全局上限与 newExecutor 的 Math.max(1, ...) 语义保持一致：配置 <=0 视为 1。
+        // 修复前 0/负数会拒绝一切任务（线程池却仍留 1 个工作线程），队列整体失灵。
+        int maxTasks = Math.max(1, config.maxConcurrentTasks);
         synchronized (ctx) {
             if (ctx.isBusy) return false;
-            if (activeTasks.incrementAndGet() > config.maxConcurrentTasks) {
+            if (activeTasks.incrementAndGet() > maxTasks) {
                 activeTasks.decrementAndGet();
                 CarpetAIFakePlayer.LOGGER.info(
                     "[Carpet AI] Task for '{}' rejected: maxConcurrentTasks={} reached.",
