@@ -4,6 +4,7 @@ import com.example.carpetai.config.ModConfig;
 import com.example.carpetai.entity.PlayerContext;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.PlayerManager;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -292,6 +293,68 @@ class ActionExecutorExecuteTest {
         when(player.getMainHandStack()).thenReturn(emptyStack);
 
         assertFalse(ActionExecutor.execute(player, "{\"action\":\"PLACE_BLOCK\",\"x\":3,\"y\":4,\"z\":5}", null));
+    }
+
+    // ---------- PLACE_BLOCK 成功路径（CODE-REVIEW 遗留：覆盖 Block.getBlockFromItem 注册表查找） ----------
+
+    /** PLACE_BLOCK 成功路径公共桩：目标位空气 + 手持真实物品栈（走真实注册表解析方块）。 */
+    private ItemStack stubPlaceableHand(boolean creative) {
+        stubPlayerBasics();
+        when(player.squaredDistanceTo(3.0, 4.0, 5.0)).thenReturn(4.0);
+        BlockState air = mock(BlockState.class);
+        when(air.isAir()).thenReturn(true);
+        when(world.getBlockState(any())).thenReturn(air);
+        // 用真实 ItemStack + 真实注册物品：executePlaceBlock 里的 Block.getBlockFromItem
+        // 是未覆盖过的注册表查找分支，mock 会绕过它
+        ItemStack stack = new ItemStack(net.minecraft.item.Items.STONE, 64);
+        when(player.getMainHandStack()).thenReturn(stack);
+        when(player.isCreative()).thenReturn(creative);
+        return stack;
+    }
+
+    @Test
+    void placeBlockSuccessSetsBlockAndConsumesItem() {
+        ItemStack stack = stubPlaceableHand(false); // 生存模式：放置后消耗 1 个
+
+        assertTrue(ActionExecutor.execute(player, "{\"action\":\"PLACE_BLOCK\",\"x\":3,\"y\":4,\"z\":5}", null));
+        var pos = net.minecraft.util.math.BlockPos.ofFloored(3, 4, 5);
+        // 朝向目标方块中心
+        verify(player).lookAt(
+                eq(net.minecraft.command.argument.EntityAnchorArgumentType.EntityAnchor.FEET),
+                eq(pos.toCenterPos()));
+        // 目标位被设为手中物品对应的方块（flags=3）
+        verify(world).setBlockState(
+                eq(pos),
+                org.mockito.ArgumentMatchers.argThat(s -> s.getBlock() == net.minecraft.block.Blocks.STONE),
+                eq(3));
+        assertEquals(63, stack.getCount(), "生存模式放置应消耗 1 个物品");
+    }
+
+    @Test
+    void placeBlockSuccessInCreativeDoesNotConsumeItem() {
+        ItemStack stack = stubPlaceableHand(true); // 创造模式：不消耗
+
+        assertTrue(ActionExecutor.execute(player, "{\"action\":\"PLACE_BLOCK\",\"x\":3,\"y\":4,\"z\":5}", null));
+        verify(world).setBlockState(
+                eq(net.minecraft.util.math.BlockPos.ofFloored(3, 4, 5)),
+                org.mockito.ArgumentMatchers.argThat(s -> s.getBlock() == net.minecraft.block.Blocks.STONE),
+                eq(3));
+        assertEquals(64, stack.getCount(), "创造模式放置不应消耗物品");
+    }
+
+    @Test
+    void placeBlockWithNonBlockItemFails() {
+        stubPlayerBasics();
+        when(player.squaredDistanceTo(3.0, 4.0, 5.0)).thenReturn(4.0);
+        BlockState air = mock(BlockState.class);
+        when(air.isAir()).thenReturn(true);
+        when(world.getBlockState(any())).thenReturn(air);
+        // 手持非方块物品（木棍）：getBlockFromItem 返回 AIR，应拒绝放置
+        ItemStack stick = new ItemStack(net.minecraft.item.Items.STICK);
+        when(player.getMainHandStack()).thenReturn(stick);
+
+        assertFalse(ActionExecutor.execute(player, "{\"action\":\"PLACE_BLOCK\",\"x\":3,\"y\":4,\"z\":5}", null));
+        verify(world, never()).setBlockState(any(), any(), org.mockito.ArgumentMatchers.anyInt());
     }
 
     // ---------- ATTACK ----------
